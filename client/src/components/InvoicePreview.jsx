@@ -9,7 +9,7 @@ export default function InvoicePreview({ invoice }) {
 
   return (
     <PreviewContainer>
-      <p><strong>Klant:</strong> {invoice.klant}</p>
+      <p><strong>Klant:</strong> {invoice.klant.naam}</p>
       <p><strong>Datum:</strong> {invoice.datum}</p>
 
       <Table>

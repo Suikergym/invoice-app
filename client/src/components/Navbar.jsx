@@ -6,7 +6,7 @@ export default function Navbar({ onMenuSelect }) {
     <Nav>
       <Brand>Mijn App</Brand>
       <Menu>
-        <MenuItem onClick={() => onMenuSelect("landing")}>Home</MenuItem>
+        <MenuItem onClick={() => onMenuSelect("dashboard")}>Home</MenuItem>
         <MenuItem onClick={() => onMenuSelect("customers")}>Klanten</MenuItem>
         <MenuItem onClick={() => onMenuSelect("invoices")}>Facturen</MenuItem>
       </Menu>

@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import Landing from "./pages/Landing";
 import Customers from "./pages/Customers";
 import Invoices from "./pages/Invoices";
+import Dashboard from "./pages/Dashboard";
 import styled, { createGlobalStyle, keyframes } from "styled-components";
 
 // Global styles
@@ -21,7 +22,7 @@ const fadeIn = keyframes`
 `;
 
 export default function App() {
-  const [page, setPage] = useState("landing"); // landing | customers | invoices
+  const [page, setPage] = useState("dashboard");
 
   return (
     <>
@@ -29,7 +30,7 @@ export default function App() {
       <AppContainer>
         <Navbar onMenuSelect={setPage} />
         <Main>
-          {page === "landing" && <Landing />}
+          {page === "dashboard" && <Dashboard />}
           {page === "customers" && <Customers />}
           {page === "invoices" && <Invoices />}
         </Main>

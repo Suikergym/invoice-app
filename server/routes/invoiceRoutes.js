@@ -20,7 +20,7 @@ router.post("/:id/download", async (req, res) => {
     await fs.ensureDir(dir);
 
     // PDF-bestandsnaam
-    const fileName = `Factuur_${invoice.klant}_${invoice._id}.pdf`;
+    const fileName = `${invoice.factuurNummer}.pdf`;
     const filePath = path.join(dir, fileName);
 
     // Genereer PDF
@@ -31,7 +31,6 @@ router.post("/:id/download", async (req, res) => {
 
     // Stuur bestandspad terug
     res.json({ message: "PDF opgeslagen", fileName });
-
   } catch (err) {
     console.error(err);
     res.status(500).send("Fout bij genereren PDF");
@@ -42,5 +41,6 @@ router.get("/", controller.getInvoices);
 router.post("/", controller.createInvoice);
 router.put("/:id", controller.updateInvoice);
 router.delete("/:id", controller.deleteInvoice);
+router.post("/:id/send", controller.sendInvoice);
 
 module.exports = router;

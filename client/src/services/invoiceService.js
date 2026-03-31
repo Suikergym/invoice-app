@@ -1,35 +1,75 @@
-import InvoiceForm from "../components/InvoiceForm";
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
-const API_URL = "/api/invoices";
+console.log("API_URL:", API_URL);
 
-export const fetchInvoices = async () => {
-  const res = await fetch("http://localhost:8080/api/invoices");
-  if (!res.ok) throw new Error("Failed to fetch invoices");
-  return res.json();
+// ─── helpers ────────────────────────────────────────────────────────────────
+
+const handleResponse = async (res) => {
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const message =
+      data?.error || data?.message || `HTTP ${res.status}`;
+
+    console.error("API ERROR:", data);
+
+    throw new Error(message);
+  }
+
+  return data;
 };
 
-export const addInvoice = async (invoice) => {
-  const res = await fetch(API_URL, {
+const jsonFetch = (url, options = {}) =>
+  fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  }).then(handleResponse);
+
+// ─── invoices ────────────────────────────────────────────────────────────────
+
+export const fetchInvoices = () =>
+  jsonFetch(`${API_URL}/invoices`);
+
+export const fetchInvoice = (id) =>
+  jsonFetch(`${API_URL}/invoices/${id}`);
+
+export const addInvoice = (invoice) => {
+  console.log("API_URL:", API_URL);
+  console.log(
+    "addInvoice payload:",
+    JSON.stringify(invoice, null, 2)
+  );
+
+  return jsonFetch(`${API_URL}/invoices`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(invoice)
+    body: JSON.stringify(invoice),
   });
-  if (!res.ok) throw new Error("Failed to add invoice");
-  return res.json();
 };
 
-export const updateInvoice = async (id, invoice) => {
-  const res = await fetch(`${API_URL}/${id}`, {
+export const updateInvoice = (id, invoice) => {
+  console.log("API_URL:", API_URL);
+  console.log(
+    "updateInvoice payload:",
+    JSON.stringify(invoice, null, 2)
+  );
+
+  return jsonFetch(`${API_URL}/invoices/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(invoice)
+    body: JSON.stringify(invoice),
   });
-  if (!res.ok) throw new Error("Failed to update invoice");
-  return res.json();
 };
 
-export const deleteInvoice = async (id) => {
-  const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete invoice");
-  return res.json();
-};
+export const deleteInvoice = (id) =>
+  jsonFetch(`${API_URL}/invoices/${id}`, {
+    method: "DELETE",
+  });
+
+export const sendInvoice = (id, email) =>
+  jsonFetch(`${API_URL}/invoices/${id}/send`, {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });

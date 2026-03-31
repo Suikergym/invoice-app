@@ -5,158 +5,386 @@ import {
   Text,
   View,
   StyleSheet,
-  Font,
-  Image
 } from "@react-pdf/renderer";
 
-// Optioneel: custom fonts
-// Font.register({
-//   family: "Roboto",
-//   src: "/fonts/Roboto-Regular.ttf"
-// });
+// ─── Company defaults ────────────────────────────────────────────────────────
+// Change these to your real details
+const BEDRIJF = {
+  naam: "Mijn Bedrijf BV",
+  adres: "Straat 123",
+  postcode: "1234 AB",
+  plaats: "Amsterdam",
+  email: "info@bedrijf.nl",
+  telefoon: "020-1234567",
+  kvk: "12345678",
+  btw: "NL123456789B01",
+  iban: "NL00 BANK 0123 4567 89",
+};
 
+const BTW_RATE = 0.21;
+const BETAALTERMIJN_DAGEN = 14;
+
+// ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   page: {
     fontFamily: "Helvetica",
-    fontSize: 12,
-    padding: 40,
+    fontSize: 10,
+    padding: 50,
+    color: "#1f2937",
     backgroundColor: "#ffffff",
   },
+
+  // Header
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 30,
-    alignItems: "center",
   },
-  logo: {
-    width: 100,
-    height: 50,
+  companyName: {
+    fontSize: 16,
+    fontFamily: "Helvetica-Bold",
+    marginBottom: 4,
+    color: "#111827",
   },
-  companyInfo: {
+  companyDetail: {
+    fontSize: 9,
+    color: "#6b7280",
+    lineHeight: 1.6,
+  },
+  invoiceBlock: {
+    alignItems: "flex-end",
+  },
+  invoiceTitle: {
+    fontSize: 26,
+    fontFamily: "Helvetica-Bold",
+    color: "#111827",
+    letterSpacing: 2,
+    marginBottom: 8,
+  },
+  invoiceMeta: {
+    fontSize: 9,
+    color: "#6b7280",
+    lineHeight: 1.8,
     textAlign: "right",
   },
-  section: {
-    marginBottom: 20,
+  invoiceMetaValue: {
+    fontSize: 9,
+    color: "#111827",
+    fontFamily: "Helvetica-Bold",
+    textAlign: "right",
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 10,
-    color: "#333",
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
   },
+
+  // Divider
+  divider: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+    marginBottom: 24,
+  },
+
+  // Bill to
+  billSection: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 28,
+  },
+  billBlock: {
+    width: "45%",
+  },
+  billTitle: {
+    fontSize: 8,
+    fontFamily: "Helvetica-Bold",
+    color: "#9ca3af",
+    letterSpacing: 1,
+    marginBottom: 6,
+    textTransform: "uppercase",
+  },
+  billName: {
+    fontSize: 11,
+    fontFamily: "Helvetica-Bold",
+    color: "#111827",
+    marginBottom: 3,
+  },
+  billDetail: {
+    fontSize: 9,
+    color: "#6b7280",
+    lineHeight: 1.6,
+  },
+
+  // Payment info block
+  payBlock: {
+    width: "45%",
+    backgroundColor: "#f9fafb",
+    padding: 12,
+    borderRadius: 4,
+  },
+  payRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
+  payLabel: {
+    fontSize: 9,
+    color: "#9ca3af",
+  },
+  payValue: {
+    fontSize: 9,
+    color: "#111827",
+    fontFamily: "Helvetica-Bold",
+  },
+
+  // Table
   table: {
-    display: "table",
-    width: "auto",
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    marginBottom: 20,
+    marginBottom: 24,
+  },
+  tableHeader: {
+    flexDirection: "row",
+    backgroundColor: "#111827",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 3,
+    marginBottom: 2,
+  },
+  tableHeaderText: {
+    color: "#ffffff",
+    fontSize: 9,
+    fontFamily: "Helvetica-Bold",
   },
   tableRow: {
     flexDirection: "row",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f3f4f6",
   },
-  tableColHeader: {
-    width: "25%",
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    backgroundColor: "#f0f0f0",
-    padding: 5,
-    fontWeight: "bold",
+  tableRowAlt: {
+    backgroundColor: "#f9fafb",
   },
-  tableCol: {
-    width: "25%",
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    padding: 5,
+  colDesc: { width: "50%", fontSize: 10 },
+  colNum: { width: "16.66%", textAlign: "right", fontSize: 10 },
+
+  // Totals
+  totalsContainer: {
+    alignItems: "flex-end",
+    marginBottom: 40,
   },
-  totals: {
+  totalsBox: {
+    width: "45%",
+  },
+  totalRow: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 10,
-    marginRight: 0,
+    justifyContent: "space-between",
+    paddingVertical: 3,
   },
-  totalLabel: { width: "50%", textAlign: "right", paddingRight: 10, fontWeight: "bold" },
-  totalValue: { width: "50%", textAlign: "right", paddingRight: 10 },
+  totalLabel: {
+    fontSize: 9,
+    color: "#6b7280",
+  },
+  totalValue: {
+    fontSize: 9,
+    color: "#374151",
+  },
+  totalDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+    marginVertical: 6,
+  },
+  grandTotalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: 6,
+  },
+  grandTotalLabel: {
+    fontSize: 11,
+    fontFamily: "Helvetica-Bold",
+    color: "#111827",
+  },
+  grandTotalValue: {
+    fontSize: 11,
+    fontFamily: "Helvetica-Bold",
+    color: "#111827",
+  },
+
+  // Footer
   footer: {
     position: "absolute",
-    bottom: 40,
-    left: 40,
-    right: 40,
+    bottom: 36,
+    left: 50,
+    right: 50,
+  },
+  footerDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+    marginBottom: 8,
+  },
+  footerText: {
+    fontSize: 8,
+    color: "#9ca3af",
     textAlign: "center",
-    fontSize: 10,
-    color: "#888",
+    lineHeight: 1.6,
   },
 });
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const formatDate = (dateStr) => {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr);
+  if (isNaN(d)) return dateStr;
+  return d.toLocaleDateString("nl-NL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const addDays = (dateStr, days) => {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString("nl-NL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const euro = (n) =>
+  "€ " + Number(n).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ─── Component ────────────────────────────────────────────────────────────────
 export default function InvoicePDF({ invoice }) {
-  const subtotal = invoice.items?.reduce((acc, i) => acc + i.aantal * i.prijs, 0) || 0;
-  const taxRate = 0.21; // 21% BTW
-  const tax = subtotal * taxRate;
+  const klant = invoice.klant || {};
+  const items = invoice.items || [];
+
+  const subtotal = items.reduce((acc, i) => acc + (i.aantal * i.prijs), 0);
+  const tax = subtotal * BTW_RATE;
   const total = subtotal + tax;
+
+  // ✅ Use factuurNummer (capital N) — fallback to _id if old invoice
+  const factuurNummer = invoice.factuurNummer || invoice.factuurnummer || invoice._id || "-";
+  const vervaldatum = addDays(invoice.datum, BETAALTERMIJN_DAGEN);
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        {/* HEADER */}
+
+        {/* ── HEADER ── */}
         <View style={styles.header}>
-          {/* Logo: pas dit pad aan of laat leeg */}
-          <Image src="/logo.png" style={styles.logo} />
-          <View style={styles.companyInfo}>
-            <Text>Mijn Bedrijf BV</Text>
-            <Text>Straat 123</Text>
-            <Text>1234 AB Plaats</Text>
-            <Text>Email: info@bedrijf.nl</Text>
+          <View>
+            <Text style={styles.companyName}>{BEDRIJF.naam}</Text>
+            <Text style={styles.companyDetail}>{BEDRIJF.adres}</Text>
+            <Text style={styles.companyDetail}>{BEDRIJF.postcode} {BEDRIJF.plaats}</Text>
+            <Text style={styles.companyDetail}>{BEDRIJF.email}</Text>
+            <Text style={styles.companyDetail}>KvK: {BEDRIJF.kvk}</Text>
+            <Text style={styles.companyDetail}>BTW: {BEDRIJF.btw}</Text>
+          </View>
+
+          <View style={styles.invoiceBlock}>
+            <Text style={styles.invoiceTitle}>FACTUUR</Text>
+            <View style={styles.metaRow}>
+              <Text style={styles.invoiceMeta}>Factuurnummer</Text>
+              <Text style={styles.invoiceMetaValue}>{factuurNummer}</Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.invoiceMeta}>Factuurdatum</Text>
+              <Text style={styles.invoiceMetaValue}>{formatDate(invoice.datum)}</Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.invoiceMeta}>Vervaldatum</Text>
+              <Text style={styles.invoiceMetaValue}>{vervaldatum}</Text>
+            </View>
           </View>
         </View>
 
-        {/* TITEL */}
-        <Text style={styles.title}>FACTUUR</Text>
+        <View style={styles.divider} />
 
-        {/* KLANTINFO */}
-        <View style={styles.section}>
-          <Text><Text style={{ fontWeight: "bold" }}>Klant:</Text> {invoice.klant}</Text>
-          <Text><Text style={{ fontWeight: "bold" }}>Datum:</Text> {invoice.datum}</Text>
-          <Text><Text style={{ fontWeight: "bold" }}>Factuurnummer:</Text> {invoice._id}</Text>
+        {/* ── BILL TO + PAYMENT INFO ── */}
+        <View style={styles.billSection}>
+          <View style={styles.billBlock}>
+            <Text style={styles.billTitle}>Factureren aan</Text>
+            <Text style={styles.billName}>{klant.naam || "-"}</Text>
+            <Text style={styles.billDetail}>{klant.adres || ""}</Text>
+            <Text style={styles.billDetail}>{klant.postcode || ""} {klant.woonplaats || ""}</Text>
+            {klant.email ? <Text style={styles.billDetail}>{klant.email}</Text> : null}
+            {klant.telefoon ? <Text style={styles.billDetail}>{klant.telefoon}</Text> : null}
+          </View>
+
+          <View style={styles.payBlock}>
+            <Text style={styles.billTitle}>Betalingsgegevens</Text>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>IBAN</Text>
+              <Text style={styles.payValue}>{BEDRIJF.iban}</Text>
+            </View>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>T.n.v.</Text>
+              <Text style={styles.payValue}>{BEDRIJF.naam}</Text>
+            </View>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>Betaaltermijn</Text>
+              <Text style={styles.payValue}>{BETAALTERMIJN_DAGEN} dagen</Text>
+            </View>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>Kenmerk</Text>
+              <Text style={styles.payValue}>{factuurNummer}</Text>
+            </View>
+          </View>
         </View>
 
-        {/* TABEL ITEMS */}
+        {/* ── TABLE ── */}
         <View style={styles.table}>
-          {/* Header */}
-          <View style={styles.tableRow}>
-            <Text style={styles.tableColHeader}>Beschrijving</Text>
-            <Text style={styles.tableColHeader}>Aantal</Text>
-            <Text style={styles.tableColHeader}>Prijs (€)</Text>
-            <Text style={styles.tableColHeader}>Subtotaal (€)</Text>
+          <View style={styles.tableHeader}>
+            <Text style={[styles.tableHeaderText, styles.colDesc]}>Beschrijving</Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>Aantal</Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>Prijs</Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>Subtotaal</Text>
           </View>
-          {/* Items */}
-          {invoice.items?.map((item, idx) => (
-            <View style={styles.tableRow} key={idx}>
-              <Text style={styles.tableCol}>{item.beschrijving}</Text>
-              <Text style={styles.tableCol}>{item.aantal}</Text>
-              <Text style={styles.tableCol}>{item.prijs.toFixed(2)}</Text>
-              <Text style={styles.tableCol}>{(item.aantal * item.prijs).toFixed(2)}</Text>
+
+          {items.map((item, idx) => (
+            <View
+              key={idx}
+              style={[styles.tableRow, idx % 2 !== 0 && styles.tableRowAlt]}
+            >
+              <Text style={styles.colDesc}>{item.beschrijving}</Text>
+              <Text style={styles.colNum}>{item.aantal}</Text>
+              <Text style={styles.colNum}>{euro(item.prijs)}</Text>
+              <Text style={styles.colNum}>{euro(item.aantal * item.prijs)}</Text>
             </View>
           ))}
         </View>
 
-        {/* TOTALEN */}
-        <View style={styles.totals}>
-          <Text style={styles.totalLabel}>Subtotaal:</Text>
-          <Text style={styles.totalValue}>€ {subtotal.toFixed(2)}</Text>
-        </View>
-        <View style={styles.totals}>
-          <Text style={styles.totalLabel}>BTW (21%):</Text>
-          <Text style={styles.totalValue}>€ {tax.toFixed(2)}</Text>
-        </View>
-        <View style={styles.totals}>
-          <Text style={styles.totalLabel}>Totaal:</Text>
-          <Text style={styles.totalValue}>€ {total.toFixed(2)}</Text>
+        {/* ── TOTALS ── */}
+        <View style={styles.totalsContainer}>
+          <View style={styles.totalsBox}>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Subtotaal (excl. BTW)</Text>
+              <Text style={styles.totalValue}>{euro(subtotal)}</Text>
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>BTW ({(BTW_RATE * 100).toFixed(0)}%)</Text>
+              <Text style={styles.totalValue}>{euro(tax)}</Text>
+            </View>
+            <View style={styles.totalDivider} />
+            <View style={styles.grandTotalRow}>
+              <Text style={styles.grandTotalLabel}>Totaal (incl. BTW)</Text>
+              <Text style={styles.grandTotalValue}>{euro(total)}</Text>
+            </View>
+          </View>
         </View>
 
-        {/* FOOTER */}
-        <Text style={styles.footer}>Bedankt voor uw opdracht! Betaling binnen 14 dagen op rekeningnummer NL00BANK0123456789.</Text>
+        {/* ── FOOTER ── */}
+        <View style={styles.footer}>
+          <View style={styles.footerDivider} />
+          <Text style={styles.footerText}>
+            Gelieve het totaalbedrag van {euro(total)} te voldoen binnen {BETAALTERMIJN_DAGEN} dagen o.v.v. {factuurNummer}
+          </Text>
+          <Text style={styles.footerText}>
+            {BEDRIJF.naam} · {BEDRIJF.adres}, {BEDRIJF.postcode} {BEDRIJF.plaats} · KvK {BEDRIJF.kvk} · BTW {BEDRIJF.btw}
+          </Text>
+        </View>
+
       </Page>
     </Document>
   );
