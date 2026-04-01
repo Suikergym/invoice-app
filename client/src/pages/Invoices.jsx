@@ -15,8 +15,18 @@ export default function Invoices() {
     try {
       const custs = await customerService.fetchCustomers();
       const invs = await invoiceService.fetchInvoices();
+
+      // ✅ normalize data (BELANGRIJK voor serviceDatum)
+      const normalized = invs.map((inv) => ({
+        ...inv,
+        items: (inv.items || []).map((i) => ({
+          ...i,
+          serviceDatum: i.serviceDatum || null,
+        })),
+      }));
+
       setCustomers(custs);
-      setInvoices(invs);
+      setInvoices(normalized);
     } catch (err) {
       console.error("Error loading data:", err);
     }
@@ -26,7 +36,6 @@ export default function Invoices() {
     loadData();
   }, []);
 
-  // ✅ onSave only refreshes the list — InvoiceForm handles the actual saving
   const handleSaved = async () => {
     await loadData();
     setEditingInvoice(null);
@@ -43,8 +52,9 @@ export default function Invoices() {
     try {
       const res = await fetch(
         `http://localhost:8080/api/invoices/${id}/download`,
-        { method: "POST" },
+        { method: "POST" }
       );
+
       const data = await res.json();
 
       const link = document.createElement("a");
@@ -62,7 +72,6 @@ export default function Invoices() {
     <PageContainer>
       <h1>Facturen</h1>
 
-      {/* ✅ onSave just reloads — no duplicate save */}
       <InvoiceForm
         customers={customers}
         onSave={handleSaved}
@@ -118,7 +127,6 @@ export default function Invoices() {
 }
 
 // ---------- Styled Components ----------
-
 const PageContainer = styled.div`
   max-width: 900px;
   margin: 0 auto;

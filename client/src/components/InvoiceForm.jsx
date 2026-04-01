@@ -3,6 +3,8 @@ import styled from "styled-components";
 import InvoicePreview from "./InvoicePreview";
 import * as invoiceService from "../services/invoiceService";
 
+const today = new Date().toISOString().slice(0, 10);
+
 export default function InvoiceForm({
   customers = [],
   onSave,
@@ -11,31 +13,47 @@ export default function InvoiceForm({
 }) {
   const [invoice, setInvoice] = useState({
     klant: "",
-    datum: new Date().toISOString().slice(0, 10),
-    items: [{ beschrijving: "", aantal: 1, prijs: 0 }],
+    datum: today,
+    items: [
+      {
+        beschrijving: "",
+        aantal: 1,
+        prijs: 0,
+        serviceDatum: today,
+      },
+    ],
   });
 
-  // ✅ Wait for both editingInvoice AND customers to be available
   useEffect(() => {
     if (editingInvoice && customers.length > 0) {
       setInvoice({
         klant: editingInvoice.klant?.naam || "",
-        datum:
-          editingInvoice.datum?.slice(0, 10) ||
-          new Date().toISOString().slice(0, 10),
+        datum: editingInvoice.datum?.slice(0, 10) || today,
         items: editingInvoice.items?.length
-          ? editingInvoice.items
-          : [{ beschrijving: "", aantal: 1, prijs: 0 }],
+          ? editingInvoice.items.map((i) => ({
+              beschrijving: i.beschrijving ?? "",
+              aantal: i.aantal ?? 1,
+              prijs: i.prijs ?? 0,
+              serviceDatum: i.serviceDatum?.slice(0, 10) || today,
+            }))
+          : [
+              {
+                beschrijving: "",
+                aantal: 1,
+                prijs: 0,
+                serviceDatum: today,
+              },
+            ],
       });
     }
-  }, [editingInvoice, customers]); // ✅ depend on customers too
+  }, [editingInvoice, customers]);
 
-  // ✅ Derived — recalculated every render, no stale closure issues
   const selectedCustomer =
     customers.find((c) => c.naam === invoice.klant) || null;
 
   const handleItemChange = (index, field, value) => {
     const newItems = [...invoice.items];
+
     newItems[index] = {
       ...newItems[index],
       [field]:
@@ -43,6 +61,7 @@ export default function InvoiceForm({
           ? Number(value) || 0
           : value ?? "",
     };
+
     setInvoice({ ...invoice, items: newItems });
   };
 
@@ -51,7 +70,12 @@ export default function InvoiceForm({
       ...invoice,
       items: [
         ...invoice.items,
-        { beschrijving: "", aantal: 1, prijs: 0 },
+        {
+          beschrijving: "",
+          aantal: 1,
+          prijs: 0,
+          serviceDatum: today,
+        },
       ],
     });
   };
@@ -85,14 +109,16 @@ export default function InvoiceForm({
         beschrijving: i.beschrijving ?? "",
         aantal: Number(i.aantal) || 0,
         prijs: Number(i.prijs) || 0,
+        serviceDatum: i.serviceDatum ?? today,
       })),
     };
 
-    console.log("PAYLOAD:", payload);
-
     try {
       if (editingInvoice) {
-        await invoiceService.updateInvoice(editingInvoice._id, payload);
+        await invoiceService.updateInvoice(
+          editingInvoice._id,
+          payload
+        );
       } else {
         await invoiceService.addInvoice(payload);
       }
@@ -101,8 +127,15 @@ export default function InvoiceForm({
 
       setInvoice({
         klant: "",
-        datum: new Date().toISOString().slice(0, 10),
-        items: [{ beschrijving: "", aantal: 1, prijs: 0 }],
+        datum: today,
+        items: [
+          {
+            beschrijving: "",
+            aantal: 1,
+            prijs: 0,
+            serviceDatum: today,
+          },
+        ],
       });
 
       if (onSave) onSave();
@@ -137,9 +170,7 @@ export default function InvoiceForm({
 
         {selectedCustomer && (
           <CustomerBox>
-            <div>
-              <strong>{selectedCustomer.naam}</strong>
-            </div>
+            <div><strong>{selectedCustomer.naam}</strong></div>
             <div>{selectedCustomer.adres}</div>
             <div>
               {selectedCustomer.postcode} {selectedCustomer.woonplaats}
@@ -169,11 +200,29 @@ export default function InvoiceForm({
 
         {invoice.items.map((item, index) => (
           <ItemRow key={index}>
+            {/* ✅ DATUM LINKS */}
+            <Input
+              type="date"
+              value={item.serviceDatum ?? today}
+              onChange={(e) =>
+                handleItemChange(
+                  index,
+                  "serviceDatum",
+                  e.target.value
+                )
+              }
+              style={{ flex: "0 0 160px" }}
+            />
+
             <Input
               placeholder="Beschrijving"
               value={item.beschrijving ?? ""}
               onChange={(e) =>
-                handleItemChange(index, "beschrijving", e.target.value)
+                handleItemChange(
+                  index,
+                  "beschrijving",
+                  e.target.value
+                )
               }
             />
 
@@ -181,21 +230,21 @@ export default function InvoiceForm({
               type="number"
               placeholder="Aantal"
               value={item.aantal ?? 0}
-              min="0"
               onChange={(e) =>
                 handleItemChange(index, "aantal", e.target.value)
               }
+              style={{ flex: "0 0 80px" }}
             />
 
             <Input
               type="number"
               placeholder="Prijs"
               value={item.prijs ?? 0}
-              min="0"
               step="0.01"
               onChange={(e) =>
                 handleItemChange(index, "prijs", e.target.value)
               }
+              style={{ flex: "0 0 100px" }}
             />
 
             <RemoveButton
@@ -228,12 +277,15 @@ export default function InvoiceForm({
 
       {/* PREVIEW */}
       <h3>Live Preview</h3>
-      <InvoicePreview invoice={invoice} customer={selectedCustomer} />
+      <InvoicePreview
+        invoice={invoice}
+        customer={selectedCustomer}
+      />
     </FormContainer>
   );
 }
 
-/* ---------- Styled Components ---------- */
+/* ---------- STYLES ---------- */
 
 const FormContainer = styled.form`
   background: #fff;
@@ -261,6 +313,7 @@ const ItemRow = styled.div`
   display: flex;
   gap: 10px;
   margin-bottom: 10px;
+  align-items: center;
 
   input {
     flex: 1;
@@ -270,7 +323,7 @@ const ItemRow = styled.div`
 const RemoveButton = styled.button`
   background: #f44336;
   border: none;
-  color: #fff;
+  color: white;
   border-radius: 5px;
   width: 35px;
   cursor: pointer;
@@ -287,42 +340,30 @@ const RemoveButton = styled.button`
 
 const AddButton = styled.button`
   background: #00bcd4;
-  color: #fff;
+  color: white;
   border: none;
   padding: 8px 15px;
   margin-bottom: 20px;
   border-radius: 5px;
   cursor: pointer;
-
-  &:hover {
-    background: #0097a7;
-  }
 `;
 
 const SubmitButton = styled.button`
   background: #4caf50;
-  color: #fff;
+  color: white;
   border: none;
   padding: 10px 20px;
   border-radius: 5px;
   cursor: pointer;
-
-  &:hover {
-    background: #388e3c;
-  }
 `;
 
 const CancelButton = styled.button`
-  background: #fff;
+  background: white;
   color: #555;
   border: 1px solid #ccc;
   padding: 10px 20px;
   border-radius: 5px;
   cursor: pointer;
-
-  &:hover {
-    background: #f5f5f5;
-  }
 `;
 
 const Section = styled.div`

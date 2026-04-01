@@ -16,7 +16,7 @@ exports.getInvoices = async (req, res) => {
 // CREATE invoice
 exports.createInvoice = async (req, res) => {
   try {
-    const year = new Date().getFullYear();
+const year = new Date().getFullYear();
     console.log("YEAR:", year);
 
     const last = await Invoice.findOne(
@@ -25,8 +25,6 @@ exports.createInvoice = async (req, res) => {
       { sort: { factuurNummer: -1 } }
     );
 
-    console.log("LAST INVOICE:", last);
-
     let nextNumber = 1;
     if (last) {
       const parts = last.factuurNummer.split("-");
@@ -34,38 +32,54 @@ exports.createInvoice = async (req, res) => {
     }
 
     const factuurNummer = `Factuur ${year}-${String(nextNumber).padStart(4, "0")}`;
-    console.log("GENERATED:", factuurNummer);
 
-    const invoice = await Invoice.create({ ...req.body, factuurNummer });
-    console.log("SAVED INVOICE:", invoice.factuurNummer);
+    console.log(`factuurnummer: ${factuurNummer}`)
 
-    res.status(201).json(invoice);
-  } catch (err) {
-    console.error("❌ ERROR DETAILS:", err);
-    res.status(400).json({
-      message: "Failed to create invoice",
-      error: err.message,
-      fields: err.errors || null,
+    const data = req.body;
+
+    const count = await Invoice.countDocuments();
+
+    const invoice = await Invoice.create({
+      factuurNummer,
+      klant: data.klant,
+      datum: data.datum ? new Date(data.datum) : new Date(),
+      items: (data.items || []).map((item) => ({
+        beschrijving: item.beschrijving,
+        aantal: item.aantal,
+        prijs: item.prijs,
+        serviceDatum: item.serviceDatum ? new Date(item.serviceDatum) : null,
+      })),
     });
+
+    console.log(invoice); 
+    res.json(invoice);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Fout bij maken factuur");
   }
 };
 
 // UPDATE invoice
 exports.updateInvoice = async (req, res) => {
   try {
+    const data = req.body;
+
     const updated = await Invoice.findByIdAndUpdate(
       req.params.id,
-      req.body,
       {
-        new: true,
-        runValidators: true,
-      }
+        klant: data.klant,
+        datum: data.datum ? new Date(data.datum) : new Date(),
+        items: (data.items || []).map((item) => ({
+          beschrijving: item.beschrijving,
+          aantal: item.aantal,
+          prijs: item.prijs,
+          serviceDatum: item.serviceDatum ? new Date(item.serviceDatum) : null,
+        })),
+      },
+      { new: true, runValidators: true },
     );
 
-    if (!updated) {
-      return res.status(404).json({ message: "Invoice not found" });
-    }
-
+    if (!updated) return res.status(404).json({ message: "Invoice not found" });
     res.json(updated);
   } catch (err) {
     console.error("Update invoice error:", err);

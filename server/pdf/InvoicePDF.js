@@ -10,18 +10,18 @@ const {
 // ─── Company defaults ─────────────────────────────────────────────────────────
 
 const BEDRIJF = {
-  naam: "Mijn Bedrijf BV",
-  adres: "Straat 123",
-  postcode: "1234 AB",
-  plaats: "Amsterdam",
-  email: "info@bedrijf.nl",
-  telefoon: "020-1234567",
-  kvk: "12345678",
-  btw: "NL123456789B01",
-  iban: "NL00 BANK 0123 4567 89",
+  naam: "Suikergym",
+  adres: "Peizerweg 295",
+  postcode: "9744BG",
+  plaats: "Groningen",
+  email: "info@suikergym.nl",
+  telefoon: "0651521894",
+  kvk: "95277439",
+  btw: "NL005142966B33",
+  iban: "NL44ABNA 0138 7245 12",
 };
 
-const BTW_RATE = 0.21;
+const BTW_RATE = 0.09;
 const BETAALTERMIJN_DAGEN = 14;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
 
   tableHeader: {
     flexDirection: "row",
-    backgroundColor: "#111827",
+    backgroundColor: "#ffff",
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 3,
@@ -305,9 +305,8 @@ function InvoicePDF({ invoice }) {
   const items = invoice.items || [];
 
   const subtotal = items.reduce((acc, i) => acc + i.aantal * i.prijs, 0);
-
-  const tax = subtotal * BTW_RATE;
-  const total = subtotal + tax;
+  const tax = subtotal - subtotal / (1 + BTW_RATE);
+  const exBtw = subtotal - tax;
 
   const factuurNummer =
     invoice.factuurNummer ||
@@ -348,29 +347,33 @@ function InvoicePDF({ invoice }) {
           View,
           { style: styles.invoiceBlock },
           el(Text, { style: styles.invoiceTitle }, "FACTUUR"),
+
           el(
             View,
             { style: styles.metaRow },
             el(Text, { style: styles.metaLabel }, "Factuurnummer"),
             el(Text, { style: styles.metaValue }, factuurNummer),
           ),
+
           el(
             View,
             { style: styles.metaRow },
             el(Text, { style: styles.metaLabel }, "Factuurdatum"),
             el(Text, { style: styles.metaValue }, formatDate(invoice.datum)),
           ),
+
           el(
             View,
             { style: styles.metaRow },
             el(Text, { style: styles.metaLabel }, "Vervaldatum"),
-            el(Text, { style: styles.metaValue }, vervaldatum),
+            el(Text, { style: styles.metaValue }, formatDate(vervaldatum)),
           ),
         ),
       ),
 
       el(View, { style: styles.divider }),
 
+      // BILLING
       // BILLING
       el(
         View,
@@ -382,17 +385,8 @@ function InvoicePDF({ invoice }) {
           el(Text, { style: styles.billTitle }, "FACTUREREN AAN"),
           el(Text, { style: styles.billName }, klant.naam || "-"),
           el(Text, { style: styles.billDetail }, klant.adres || ""),
-          el(
-            Text,
-            { style: styles.billDetail },
-            `${klant.postcode || ""} ${klant.woonplaats || ""}`,
-          ),
-          klant.email
-            ? el(Text, { style: styles.billDetail }, klant.email)
-            : null,
-          klant.telefoon
-            ? el(Text, { style: styles.billDetail }, klant.telefoon)
-            : null,
+          el(Text, { style: styles.billDetail }, klant.postcode || ""),
+          el(Text, { style: styles.billDetail }, klant.woonplaats || ""),
         ),
 
         el(
@@ -460,10 +454,16 @@ function InvoicePDF({ invoice }) {
           el(
             View,
             {
-              style: [styles.tableRow, idx % 2 !== 0 ? styles.tableRowAlt : {}],
+              style: [styles.tableRow, idx % 2 ? styles.tableRowAlt : null],
               key: idx,
             },
-            el(Text, { style: styles.colDate }, formatDate(invoice.datum)),
+
+            el(
+              Text,
+              { style: styles.colDate },
+              formatDate(item.datum || invoice.datum), // ✔ FIX
+            ),
+
             el(Text, { style: styles.colDesc }, item.beschrijving),
             el(Text, { style: styles.colNum }, String(item.aantal)),
             el(Text, { style: styles.colNum }, euro(item.prijs)),
@@ -475,31 +475,32 @@ function InvoicePDF({ invoice }) {
       el(
         View,
         { style: styles.totalsContainer },
+
         el(
           View,
           { style: styles.totalsBox },
+
           el(
             View,
             { style: styles.totalRow },
             el(Text, { style: styles.totalLabel }, "Subtotaal (excl. BTW)"),
-            el(Text, { style: styles.totalValue }, euro(subtotal)),
+            el(Text, { style: styles.totalValue }, euro(exBtw)),
           ),
+
           el(
             View,
             { style: styles.totalRow },
-            el(
-              Text,
-              { style: styles.totalLabel },
-              `BTW (${(BTW_RATE * 100).toFixed(0)}%)`,
-            ),
+            el(Text, { style: styles.totalLabel }, `BTW (${BTW_RATE * 100}%)`),
             el(Text, { style: styles.totalValue }, euro(tax)),
           ),
+
           el(View, { style: styles.totalDivider }),
+
           el(
             View,
             { style: styles.grandTotalRow },
             el(Text, { style: styles.grandTotalLabel }, "Totaal (incl. BTW)"),
-            el(Text, { style: styles.grandTotalValue }, euro(total)),
+            el(Text, { style: styles.grandTotalValue }, euro(subtotal)),
           ),
         ),
       ),
@@ -512,12 +513,7 @@ function InvoicePDF({ invoice }) {
         el(
           Text,
           { style: styles.footerText },
-          `Gelieve ${euro(total)} te voldoen binnen ${BETAALTERMIJN_DAGEN} dagen o.v.v. ${factuurNummer}`,
-        ),
-        el(
-          Text,
-          { style: styles.footerText },
-          `${BEDRIJF.naam} · ${BEDRIJF.adres}, ${BEDRIJF.postcode} ${BEDRIJF.plaats} · KvK ${BEDRIJF.kvk} · BTW ${BEDRIJF.btw}`,
+          `Betaling binnen ${BETAALTERMIJN_DAGEN} dagen o.v.v. ${factuurNummer}`,
         ),
       ),
     ),

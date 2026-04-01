@@ -8,7 +8,6 @@ import {
 } from "@react-pdf/renderer";
 
 // ─── Company defaults ────────────────────────────────────────────────────────
-// Change these to your real details
 const BEDRIJF = {
   naam: "Mijn Bedrijf BV",
   adres: "Straat 123",
@@ -34,7 +33,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
 
-  // Header
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -51,6 +49,7 @@ const styles = StyleSheet.create({
     color: "#6b7280",
     lineHeight: 1.6,
   },
+
   invoiceBlock: {
     alignItems: "flex-end",
   },
@@ -61,10 +60,15 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: 8,
   },
+
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
   invoiceMeta: {
     fontSize: 9,
     color: "#6b7280",
-    lineHeight: 1.8,
     textAlign: "right",
   },
   invoiceMetaValue: {
@@ -73,20 +77,13 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     textAlign: "right",
   },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-  },
 
-  // Divider
   divider: {
     borderBottomWidth: 1,
     borderBottomColor: "#e5e7eb",
     marginBottom: 24,
   },
 
-  // Bill to
   billSection: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -115,7 +112,6 @@ const styles = StyleSheet.create({
     lineHeight: 1.6,
   },
 
-  // Payment info block
   payBlock: {
     width: "45%",
     backgroundColor: "#f9fafb",
@@ -137,7 +133,6 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
   },
 
-  // Table
   table: {
     marginBottom: 24,
   },
@@ -164,10 +159,22 @@ const styles = StyleSheet.create({
   tableRowAlt: {
     backgroundColor: "#f9fafb",
   },
-  colDesc: { width: "50%", fontSize: 10 },
-  colNum: { width: "16.66%", textAlign: "right", fontSize: 10 },
 
-  // Totals
+  colDate: {
+    width: "18%",
+    fontSize: 9,
+    textAlign: "left",
+  },
+  colDesc: {
+    width: "34%",
+    fontSize: 10,
+  },
+  colNum: {
+    width: "16%",
+    textAlign: "right",
+    fontSize: 10,
+  },
+
   totalsContainer: {
     alignItems: "flex-end",
     marginBottom: 40,
@@ -209,7 +216,6 @@ const styles = StyleSheet.create({
     color: "#111827",
   },
 
-  // Footer
   footer: {
     position: "absolute",
     bottom: 36,
@@ -234,64 +240,65 @@ const formatDate = (dateStr) => {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
   if (isNaN(d)) return dateStr;
-  return d.toLocaleDateString("nl-NL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return d.toLocaleDateString("nl-NL");
 };
 
 const addDays = (dateStr, days) => {
   const d = new Date(dateStr);
   d.setDate(d.getDate() + days);
-  return d.toLocaleDateString("nl-NL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return d.toLocaleDateString("nl-NL");
 };
 
 const euro = (n) =>
-  "€ " + Number(n).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  "€ " +
+  Number(n).toLocaleString("nl-NL", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function InvoicePDF({ invoice }) {
   const klant = invoice.klant || {};
   const items = invoice.items || [];
 
-  const subtotal = items.reduce((acc, i) => acc + (i.aantal * i.prijs), 0);
+  const subtotal = items.reduce((acc, i) => acc + i.aantal * i.prijs, 0);
   const tax = subtotal * BTW_RATE;
   const total = subtotal + tax;
 
-  // ✅ Use factuurNummer (capital N) — fallback to _id if old invoice
-  const factuurNummer = invoice.factuurNummer || invoice.factuurnummer || invoice._id || "-";
+  const factuurNummer =
+    invoice.factuurNummer || invoice.factuurnummer || invoice._id || "-";
+
   const vervaldatum = addDays(invoice.datum, BETAALTERMIJN_DAGEN);
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-
-        {/* ── HEADER ── */}
+        {/* HEADER */}
         <View style={styles.header}>
           <View>
             <Text style={styles.companyName}>{BEDRIJF.naam}</Text>
             <Text style={styles.companyDetail}>{BEDRIJF.adres}</Text>
-            <Text style={styles.companyDetail}>{BEDRIJF.postcode} {BEDRIJF.plaats}</Text>
+            <Text style={styles.companyDetail}>
+              {BEDRIJF.postcode} {BEDRIJF.plaats}
+            </Text>
             <Text style={styles.companyDetail}>{BEDRIJF.email}</Text>
-            <Text style={styles.companyDetail}>KvK: {BEDRIJF.kvk}</Text>
-            <Text style={styles.companyDetail}>BTW: {BEDRIJF.btw}</Text>
           </View>
 
           <View style={styles.invoiceBlock}>
             <Text style={styles.invoiceTitle}>FACTUUR</Text>
+
             <View style={styles.metaRow}>
               <Text style={styles.invoiceMeta}>Factuurnummer</Text>
               <Text style={styles.invoiceMetaValue}>{factuurNummer}</Text>
             </View>
+
             <View style={styles.metaRow}>
               <Text style={styles.invoiceMeta}>Factuurdatum</Text>
-              <Text style={styles.invoiceMetaValue}>{formatDate(invoice.datum)}</Text>
+              <Text style={styles.invoiceMetaValue}>
+                {formatDate(invoice.datum)}
+              </Text>
             </View>
+
             <View style={styles.metaRow}>
               <Text style={styles.invoiceMeta}>Vervaldatum</Text>
               <Text style={styles.invoiceMetaValue}>{vervaldatum}</Text>
@@ -300,46 +307,26 @@ export default function InvoicePDF({ invoice }) {
         </View>
 
         <View style={styles.divider} />
+        
 
-        {/* ── BILL TO + PAYMENT INFO ── */}
-        <View style={styles.billSection}>
-          <View style={styles.billBlock}>
-            <Text style={styles.billTitle}>Factureren aan</Text>
-            <Text style={styles.billName}>{klant.naam || "-"}</Text>
-            <Text style={styles.billDetail}>{klant.adres || ""}</Text>
-            <Text style={styles.billDetail}>{klant.postcode || ""} {klant.woonplaats || ""}</Text>
-            {klant.email ? <Text style={styles.billDetail}>{klant.email}</Text> : null}
-            {klant.telefoon ? <Text style={styles.billDetail}>{klant.telefoon}</Text> : null}
-          </View>
-
-          <View style={styles.payBlock}>
-            <Text style={styles.billTitle}>Betalingsgegevens</Text>
-            <View style={styles.payRow}>
-              <Text style={styles.payLabel}>IBAN</Text>
-              <Text style={styles.payValue}>{BEDRIJF.iban}</Text>
-            </View>
-            <View style={styles.payRow}>
-              <Text style={styles.payLabel}>T.n.v.</Text>
-              <Text style={styles.payValue}>{BEDRIJF.naam}</Text>
-            </View>
-            <View style={styles.payRow}>
-              <Text style={styles.payLabel}>Betaaltermijn</Text>
-              <Text style={styles.payValue}>{BETAALTERMIJN_DAGEN} dagen</Text>
-            </View>
-            <View style={styles.payRow}>
-              <Text style={styles.payLabel}>Kenmerk</Text>
-              <Text style={styles.payValue}>{factuurNummer}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ── TABLE ── */}
+        {/* ITEMS */}
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderText, styles.colDesc]}>Beschrijving</Text>
-            <Text style={[styles.tableHeaderText, styles.colNum]}>Aantal</Text>
-            <Text style={[styles.tableHeaderText, styles.colNum]}>Prijs</Text>
-            <Text style={[styles.tableHeaderText, styles.colNum]}>Subtotaal</Text>
+            <Text style={[styles.tableHeaderText, styles.colDate]}>
+              Datum
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.colDesc]}>
+              Beschrijving
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>
+              Aantal
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>
+              Prijs
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.colNum]}>
+              Subtotaal
+            </Text>
           </View>
 
           {items.map((item, idx) => (
@@ -347,44 +334,48 @@ export default function InvoicePDF({ invoice }) {
               key={idx}
               style={[styles.tableRow, idx % 2 !== 0 && styles.tableRowAlt]}
             >
+              <Text style={styles.colDate}>
+                {formatDate(item.serviceDatum)}
+              </Text>
               <Text style={styles.colDesc}>{item.beschrijving}</Text>
               <Text style={styles.colNum}>{item.aantal}</Text>
               <Text style={styles.colNum}>{euro(item.prijs)}</Text>
-              <Text style={styles.colNum}>{euro(item.aantal * item.prijs)}</Text>
+              <Text style={styles.colNum}>
+                {euro(item.aantal * item.prijs)}
+              </Text>
             </View>
           ))}
         </View>
 
-        {/* ── TOTALS ── */}
+        {/* TOTALS */}
         <View style={styles.totalsContainer}>
           <View style={styles.totalsBox}>
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Subtotaal (excl. BTW)</Text>
+              <Text style={styles.totalLabel}>Subtotaal</Text>
               <Text style={styles.totalValue}>{euro(subtotal)}</Text>
             </View>
+
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>BTW ({(BTW_RATE * 100).toFixed(0)}%)</Text>
+              <Text style={styles.totalLabel}>BTW</Text>
               <Text style={styles.totalValue}>{euro(tax)}</Text>
             </View>
+
             <View style={styles.totalDivider} />
+
             <View style={styles.grandTotalRow}>
-              <Text style={styles.grandTotalLabel}>Totaal (incl. BTW)</Text>
+              <Text style={styles.grandTotalLabel}>Totaal</Text>
               <Text style={styles.grandTotalValue}>{euro(total)}</Text>
             </View>
           </View>
         </View>
 
-        {/* ── FOOTER ── */}
+        {/* FOOTER */}
         <View style={styles.footer}>
           <View style={styles.footerDivider} />
           <Text style={styles.footerText}>
-            Gelieve het totaalbedrag van {euro(total)} te voldoen binnen {BETAALTERMIJN_DAGEN} dagen o.v.v. {factuurNummer}
-          </Text>
-          <Text style={styles.footerText}>
-            {BEDRIJF.naam} · {BEDRIJF.adres}, {BEDRIJF.postcode} {BEDRIJF.plaats} · KvK {BEDRIJF.kvk} · BTW {BEDRIJF.btw}
+            Betalen binnen {BETAALTERMIJN_DAGEN} dagen o.v.v. {factuurNummer}
           </Text>
         </View>
-
       </Page>
     </Document>
   );
